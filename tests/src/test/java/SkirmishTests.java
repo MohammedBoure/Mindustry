@@ -49,6 +49,7 @@ public class SkirmishTests{
         float baseScatterReload = ((Turret)Blocks.scatter).reload;
 
         SkirmishBalance.apply();
+        assertTrue(UnitTypes.alpha.fogRadius > 0f, "Core ship Alpha must reveal fog in Skirmish");
         assertTrue(UnitTypes.dagger.speed > baseDaggerSpeed, "Dagger speed should increase in Skirmish");
         assertTrue(UnitTypes.mace.health > baseMaceHealth, "Mace health should increase in Skirmish");
         assertTrue(((Turret)Blocks.scatter).reload < baseScatterReload, "Scatter AA reload should be faster in Skirmish");

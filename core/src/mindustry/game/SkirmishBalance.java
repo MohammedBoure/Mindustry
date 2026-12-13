@@ -85,6 +85,11 @@ public class SkirmishBalance{
         if(applied) return;
         snapshotIfNeeded();
 
+        //0. Core player ships (Serpulo alpha/beta/gamma default to fogRadius = 0f in vanilla)
+        tuneUnit(UnitTypes.alpha, UnitTypes.alpha.health, UnitTypes.alpha.speed, UnitTypes.alpha.armor, 20f);
+        tuneUnit(UnitTypes.beta, UnitTypes.beta.health, UnitTypes.beta.speed, UnitTypes.beta.armor, 22f);
+        tuneUnit(UnitTypes.gamma, UnitTypes.gamma.health, UnitTypes.gamma.speed, UnitTypes.gamma.armor, 24f);
+
         //1. Light Raiders & Scouts: faster raids & better Fog of War vision
         tuneUnit(UnitTypes.dagger, 155f, UnitTypes.dagger.speed * 1.18f, 1f, 26f);
         tuneUnit(UnitTypes.nova, 125f, UnitTypes.nova.speed * 1.15f, 1f, 24f);
@@ -124,6 +129,7 @@ public class SkirmishBalance{
         if(!unitBaselines.isEmpty()) return;
 
         UnitType[] units = {
+            UnitTypes.alpha, UnitTypes.beta, UnitTypes.gamma,
             UnitTypes.dagger, UnitTypes.nova, UnitTypes.crawler,
             UnitTypes.mace, UnitTypes.atrax, UnitTypes.scepter,
             UnitTypes.fortress, UnitTypes.flare, UnitTypes.horizon
