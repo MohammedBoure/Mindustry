@@ -242,7 +242,7 @@ public class SkirmishAI{
 
         var builds = data.buildings;
         for(int i = 0; i < builds.size; i++){
-            Building b = builds.items[i];
+            Building b = builds.get(i);
             if(!(b instanceof UnitFactoryBuild fb)) continue;
             UnitFactory uf = (UnitFactory)fb.block;
             if(uf.plans.isEmpty()) continue;
@@ -285,7 +285,7 @@ public class SkirmishAI{
             ZoneState best = null;
             float bestDst = Float.MAX_VALUE;
             for(int i = 0; i < territoryZones.zones.size; i++){
-                ZoneState z = territoryZones.zones.items[i];
+                ZoneState z = territoryZones.zones.get(i);
                 if(z.owner != Team.derelict && data.team.isAllied(z.owner)){
                     float d = Mathf.dst2(core.x, core.y, z.def.worldX(), z.def.worldY());
                     if(d < bestDst){
@@ -319,7 +319,7 @@ public class SkirmishAI{
         float anchorY = core.y;
         if(territoryZones != null && !territoryZones.zones.isEmpty() && turrets >= 2 && Mathf.chance(0.45f)){
             for(int i = 0; i < territoryZones.zones.size; i++){
-                ZoneState z = territoryZones.zones.items[i];
+                ZoneState z = territoryZones.zones.get(i);
                 if(z.owner != Team.derelict && data.team.isAllied(z.owner)){
                     anchorX = z.def.worldX();
                     anchorY = z.def.worldY();
@@ -373,7 +373,7 @@ public class SkirmishAI{
 
         var units = data.units;
         for(int i = 0; i < units.size; i++){
-            Unit u = units.items[i];
+            Unit u = units.get(i);
             if(u.dead() || !u.isCommandable() || u.type.weapons.isEmpty()) continue;
             //skip core player units
             if(u.spawnedByCore) continue;
@@ -398,7 +398,7 @@ public class SkirmishAI{
         //Priority 2: Defend contested or de-capturing owned territory zones
         if(territoryZones != null && !territoryZones.zones.isEmpty()){
             for(int i = 0; i < territoryZones.zones.size; i++){
-                ZoneState z = territoryZones.zones.items[i];
+                ZoneState z = territoryZones.zones.get(i);
                 if(z.owner != Team.derelict && data.team.isAllied(z.owner) && (z.contested || z.progress < 0.92f)){
                     int count = Math.min(idleCombat.size, Math.max(3, idleCombat.size / 2));
                     dispatchSquad(idleCombat, count, z.def.worldX(), z.def.worldY(), true);
@@ -506,7 +506,7 @@ public class SkirmishAI{
         int count = 0;
         var builds = data.buildings;
         for(int i = 0; i < builds.size; i++){
-            if(pred.get(builds.items[i].block)) count++;
+            if(pred.get(builds.get(i).block)) count++;
         }
         return count;
     }

@@ -58,4 +58,19 @@ public class SkirmishTests{
         assertEquals(baseMaceHealth, UnitTypes.mace.health, 0.001f);
         assertEquals(baseScatterReload, ((Turret)Blocks.scatter).reload, 0.001f);
     }
+
+    @Test
+    void skirmishAiUpdateDoesNotThrow(){
+        SkirmishMapTemplate.generateCrossroads();
+        var crux = Team.crux.data();
+        crux.team.rules().skirmishAi = true;
+        crux.team.rules().aiDifficulty = SkirmishDifficulty.hard;
+        crux.team.rules().aiPlaystyle = SkirmishPlaystyle.rush;
+        if(crux.core() != null){
+            crux.core().items.add(Items.copper, 500);
+            crux.core().items.add(Items.lead, 500);
+        }
+        var ai = new mindustry.ai.SkirmishAI(crux);
+        assertDoesNotThrow(ai::update);
+    }
 }
