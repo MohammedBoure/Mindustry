@@ -45,6 +45,11 @@
 - **`ai/SkirmishAI.java`**: Staggered-interval dynamic RTS AI (`Teams.TeamData.skirmishAi`, ticked in `Logic.update()`). Builds drills + conveyor lines to core, solar/power nodes, ground/air factories with forward rally points, and playstyle-scaled turret/wall defenses using real core resources (no cheats for Easy/Medium/Hard). Strictly obeys Fog of War: dispatches scouts into unexplored quadrants, defends attacked core/zones, captures neutral zones by playstyle priority, and launches coordinated Attack-Move assaults.
 - **Unit Micro & Factory Queues:** Added `UnitCommand.attackMoveCommand`, `UnitStance.aggressive`, `UnitStance.guard`, and enabled `UnitStance.holdPosition` for combat units in `CommandAI`/`UnitType`. Added finite `productionQueue` (max 10, synced via `Point2` config, save revision 4) and Rally Point clear control in `UnitFactory`.
 
+### Phase 4 implementation notes
+- **Skirmish Map Standard & Bundled 1v1 Map:** Documented in `SKIRMISH_MAP_STANDARD.md`; implemented `maps/SkirmishMapTemplate.java` and bundled `core/assets/maps/default/skirmishCrossroads.msav` (registered in `Maps.defaultMapNames` / `pvpMaps`), featuring 180° rotational symmetry, 3 lanes with Titanium/Thorium choke points, and 5 Territory Zones (Central Outpost, 2 Supply Depots, West Radar Ridge, East Drop Zone).
+- **Combat Role Balance (`game/SkirmishBalance.java`):** Mode-specific deterministic overrides applied on `WorldLoadEvent`/`RulesLoadEvent` when `state.rules.skirmish` is active and cleanly restored on `ResetEvent` or non-skirmish loads (Light Raiders/Scouts, Heavy Tanks, Siege/Artillery, Air vs boosted Anti-Air).
+- **MP Sync Audit & Tests:** Fixed `SkirmishAI.updateFactories` to use `configureAny(...)` for MP client visibility, fixed Arc `Seq` typed backing arrays across `SkirmishBalance`, `TerritoryZones`, `Rules`, and `MapView`, and added `tests/src/test/java/SkirmishTests.java`.
+
 ## 3. Target Class Map
 
 ### 3.1 Gamemode, Rules, Victory — `mindustry.game`, `mindustry.core`

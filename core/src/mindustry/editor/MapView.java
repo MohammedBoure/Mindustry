@@ -304,7 +304,7 @@ public class MapView extends Element implements GestureListener{
         if(!state.rules.territoryZones.isEmpty()){
             Lines.stroke(Scl.scl(2f));
             for(int i = 0; i < state.rules.territoryZones.size; i++){
-                var z = state.rules.territoryZones.items[i];
+                var z = state.rules.territoryZones.get(i);
                 Vec2 center = unproject(z.x, z.y).add(x + scaling / 2f, y + scaling / 2f);
                 Draw.color(Pal.accent, 0.85f);
                 Lines.dashCircle(center.x, center.y, z.radius * scaling);

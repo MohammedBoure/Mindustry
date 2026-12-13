@@ -152,7 +152,7 @@ public class TerritoryZones implements CustomChunk{
         }
     }
 
-    public final Seq<ZoneState> zones = new Seq<>();
+    public final Seq<ZoneState> zones = new Seq<>(ZoneState.class);
 
     /** Representative team of the alliance currently holding a strict majority of zones, or {@link Team#derelict} if none. */
     public Team dominantTeam = Team.derelict;

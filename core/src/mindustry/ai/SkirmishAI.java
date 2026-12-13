@@ -247,16 +247,18 @@ public class SkirmishAI{
             UnitFactory uf = (UnitFactory)fb.block;
             if(uf.plans.isEmpty()) continue;
 
-            //select playstyle-appropriate unit plan if none is active
+            //select playstyle-appropriate unit plan if none is active (configureAny syncs to MP clients)
             if(fb.currentPlan < 0 || fb.currentPlan >= uf.plans.size){
-                fb.currentPlan = pickPlanForPlaystyle(uf, style);
+                fb.configureAny(pickPlanForPlaystyle(uf, style));
             }
 
             //configure factory rally point and Attack-Move command for newly spawned units
             if(fb.commandPos == null || !fb.commandPos.within(tmpRally, tilesize * 6f)){
                 fb.onCommand(tmpRally.cpy());
             }
-            fb.command = UnitCommand.attackMoveCommand;
+            if(fb.command != UnitCommand.attackMoveCommand){
+                fb.configureAny(UnitCommand.attackMoveCommand);
+            }
         }
     }
 
