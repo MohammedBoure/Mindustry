@@ -414,6 +414,9 @@ public class SettingsMenuDialog extends BaseDialog{
 
         game.checkPref("doubletapmine", false);
         game.checkPref("commandmodehold", true);
+        game.textPref("vpsserverhost", "");
+        game.textPref("vpsserverport", "6567");
+        game.textPref("vpsapiport", "8080");
 
         if(steam){
             game.sliderPref("playerlimit", 16, 2, 32, i -> {

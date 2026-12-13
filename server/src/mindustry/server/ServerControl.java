@@ -564,6 +564,68 @@ public class ServerControl implements ApplicationListener{
             }
         });
 
+        handler.register("skirmish", "[mapname] [ai_slots] [difficulty] [playstyle] [fog]", "Host an RTS Skirmish match on a dedicated server (ai_slots=0 for pure PvP).", arg -> {
+            if(state.isGame()){
+                err("Already hosting. Type 'stop' to stop hosting first.");
+                return;
+            }
+
+            String mapQuery = arg.length > 0 ? arg[0] : "Skirmish Crossroads";
+            Map result = maps.all().find(map -> map.plainName().replace('_', ' ').equalsIgnoreCase(Strings.stripColors(mapQuery).replace('_', ' ')));
+            if(result == null){
+                result = maps.all().find(Gamemode.skirmish::valid);
+            }
+            if(result == null || !Gamemode.skirmish.valid(result)){
+                err("No valid Skirmish map found for '@'.", mapQuery);
+                return;
+            }
+
+            int aiSlots = arg.length > 1 ? Strings.parseInt(arg[1], 0) : 0;
+            SkirmishDifficulty diff = SkirmishDifficulty.medium;
+            if(arg.length > 2){
+                try{
+                    diff = SkirmishDifficulty.valueOf(arg[2].toLowerCase(Locale.ROOT));
+                }catch(IllegalArgumentException ignored){}
+            }
+            SkirmishPlaystyle style = SkirmishPlaystyle.balanced;
+            if(arg.length > 3){
+                try{
+                    style = SkirmishPlaystyle.valueOf(arg[3].toLowerCase(Locale.ROOT));
+                }catch(IllegalArgumentException ignored){}
+            }
+            boolean fog = arg.length <= 4 || Boolean.parseBoolean(arg[4]);
+
+            info("Hosting Skirmish on '@' (ai_slots=@, diff=@, style=@, fog=@)...", result.plainName(), aiSlots, diff.name(), style.name(), fog);
+            try{
+                lastMode = Gamemode.skirmish;
+                Core.settings.put("lastServerMode", lastMode.name());
+
+                Rules rules = result.applyRules(Gamemode.skirmish);
+                rules.fog = fog;
+                var slots = SkirmishSetup.defaultSlots(result);
+                //Assign human vs AI slots: last `aiSlots` teams become AI, rest remain Human for joining players
+                int maxAi = Math.max(0, Math.min(aiSlots, slots.size - 1));
+                for(int i = 0; i < slots.size; i++){
+                    var slot = slots.get(i);
+                    boolean isAi = i >= (slots.size - maxAi);
+                    slot.human = !isAi;
+                    slot.difficulty = diff;
+                    slot.playstyle = style;
+                }
+                SkirmishSetup.apply(rules, slots, SkirmishDifficulty.defaultBonus);
+
+                world.loadMap(result, rules);
+                state.rules = rules;
+                Events.fire(new RulesLoadEvent(state.rules));
+                logic.play();
+
+                info("Skirmish map loaded.");
+                netServer.openServer();
+            }catch(MapException e){
+                err("@: @", e.map.plainName(), e.getMessage());
+            }
+        });
+
         handler.register("maps", "[all/custom/default]", "Display available maps. Displays only custom maps by default.", arg -> {
             boolean custom = arg.length == 0 || arg[0].equals("custom") || arg[0].equals("all");
             boolean def = arg.length > 0 && (arg[0].equals("default") || arg[0].equals("all"));

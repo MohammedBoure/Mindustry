@@ -1,0 +1,17 @@
+[Unit]
+Description=Mindustry RTS Skirmish Dedicated VPS Server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mindustry-rts/vps-server
+ExecStart=/usr/bin/python3 /opt/mindustry-rts/vps-server/skirmish_vps.py --config /opt/mindustry-rts/vps-server/config.json
+Restart=always
+RestartSec=5
+User=mindustry
+Environment=MINDUSTRY_GAME_PORT=6567
+Environment=MINDUSTRY_API_PORT=8080
+
+[Install]
+WantedBy=multi-user.target

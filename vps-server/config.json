@@ -1,0 +1,16 @@
+{
+  "jar_path": "../server/build/libs/server-release.jar",
+  "java_bin": "java",
+  "jvm_args": ["-Xms256m", "-Xmx1024m"],
+  "game_port": 6567,
+  "api_host": "0.0.0.0",
+  "api_port": 8080,
+  "api_token": "",
+  "auto_host": true,
+  "auto_restart": true,
+  "default_map": "Skirmish_Crossroads",
+  "default_ai_slots": 0,
+  "default_difficulty": "hard",
+  "default_playstyle": "balanced",
+  "default_fog": true
+}
