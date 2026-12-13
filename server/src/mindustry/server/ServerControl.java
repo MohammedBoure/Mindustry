@@ -573,7 +573,15 @@ public class ServerControl implements ApplicationListener{
             String mapQuery = arg.length > 0 ? arg[0] : "Skirmish Crossroads";
             Map result = maps.all().find(map -> map.plainName().replace('_', ' ').equalsIgnoreCase(Strings.stripColors(mapQuery).replace('_', ' ')));
             if(result == null){
-                result = maps.all().find(Gamemode.skirmish::valid);
+                result = maps.all().find(m -> {
+                    if(m.teams.isEmpty()){
+                        try{ mindustry.io.MapIO.generatePreview(m).dispose(); }catch(Throwable ignored){}
+                    }
+                    return Gamemode.skirmish.valid(m);
+                });
+            }
+            if(result != null && result.teams.isEmpty()){
+                try{ mindustry.io.MapIO.generatePreview(result).dispose(); }catch(Throwable ignored){}
             }
             if(result == null || !Gamemode.skirmish.valid(result)){
                 err("No valid Skirmish map found for '@'.", mapQuery);
