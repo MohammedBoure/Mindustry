@@ -58,7 +58,7 @@ public class NetServer implements ApplicationListener{
         if(state.rules.pvp){
             //find team with minimum amount of players and auto-assign player to that.
             TeamData re = state.teams.getActive().min(data -> {
-                if((state.rules.waveTeam == data.team && state.rules.waves) || !data.hasCore() || data.team == Team.derelict || !data.team.rules().protectCores) return Integer.MAX_VALUE;
+                if((state.rules.waveTeam == data.team && state.rules.waves) || !data.hasCore() || data.team == Team.derelict || !data.team.rules().protectCores || data.team.isSkirmishAI()) return Integer.MAX_VALUE;
 
                 int count = 0;
                 for(Player other : players){
@@ -1029,6 +1029,10 @@ public class NetServer implements ApplicationListener{
 
     public boolean isWaitingForPlayers(){
         if(state.is(State.menu)) return false;
+        if(state.rules.skirmish && !state.gameOver){
+            //skirmish can be played against AI slots: only wait until at least one human is present
+            return Groups.player.count(p -> p.team() != Team.derelict && !p.team().isSkirmishAI()) < 1;
+        }
         if(state.rules.pvp && !state.gameOver){
             int used = 0;
             for(TeamData t : state.teams.getActive()){

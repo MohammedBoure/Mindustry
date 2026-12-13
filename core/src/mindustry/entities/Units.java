@@ -472,7 +472,7 @@ public class Units{
     public static void nearbyEnemies(Team team, float x, float y, float width, float height, Cons<Unit> cons){
         Seq<TeamData> data = state.teams.present;
         for(int i = 0; i < data.size; i++){
-            if(data.items[i].team != team){
+            if(!team.isAllied(data.items[i].team)){
                 nearby(data.items[i].team, x, y, width, height, cons);
             }
         }
@@ -497,7 +497,7 @@ public class Units{
         Seq<TeamData> data = state.teams.present;
         for(int i = 0; i < data.size; i++){
             var other = data.items[i];
-            if(other.team != team && other.team != Team.derelict){
+            if(!team.isAllied(other.team) && other.team != Team.derelict){
                 if(other.tree().any(x, y, width, height)){
                     return true;
                 }

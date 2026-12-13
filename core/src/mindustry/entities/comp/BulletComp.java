@@ -114,7 +114,7 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
     @Replace
     @Override
     public boolean collides(Hitboxc other){
-        return type.collides && (other instanceof Teamc t && t.team() != team)
+        return type.collides && (other instanceof Teamc t && !team.isAllied(t.team()))
             && !(other instanceof Unit f && !f.checkTarget(type.collidesAir, type.collidesGround))
             && !(type.pierce && hasCollided(other.id())) && stickyTarget == null; //prevent multiple collisions
     }
@@ -250,7 +250,7 @@ abstract class BulletComp implements Timedc, Damagec, Hitboxc, Teamc, Posc, Draw
             if(build != null && isAdded()
                 && checkUnderBuild(build, x * tilesize, y * tilesize)
                 && build.collide(self()) && type.testCollision(self(), build)
-                && !build.dead() && (type.collidesTeam || build.team != team) && !(type.pierceBuilding && hasCollided(build.id))){
+                && !build.dead() && (type.collidesTeam || !team.isAllied(build.team)) && !(type.pierceBuilding && hasCollided(build.id))){
 
                 if(type.sticky){
                     if(build.team != team){

@@ -38,7 +38,21 @@ public enum Gamemode{
         rules.editor = true;
         rules.waves = false;
         rules.waveTimer = false;
-    });
+    }),
+    /** RTS skirmish. Hidden from the generic mode picker: started through the skirmish setup dialog. Must stay last (network ordinals). */
+    skirmish(true, rules -> {
+        rules.skirmish = true;
+        rules.pvp = true;
+        rules.attackMode = true;
+        rules.waves = false;
+        rules.waveTimer = false;
+        rules.fog = true;
+        rules.staticFog = true;
+        rules.enemyCoreBuildRadius = 600f;
+        rules.buildCostMultiplier = 1f;
+        rules.buildSpeedMultiplier = 1f;
+        rules.unitBuildSpeedMultiplier = 1f;
+    }, map -> map.teams.size > 1);
 
     private final Cons<Rules> rules;
     private final Boolf<Map> validator;

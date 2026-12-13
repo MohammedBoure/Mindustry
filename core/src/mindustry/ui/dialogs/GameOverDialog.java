@@ -44,7 +44,7 @@ public class GameOverDialog extends BaseDialog{
         this.winner = winner;
         state.afterGameOver = true;
         show();
-        if(winner == player.team()){
+        if(winner != null && winner.isAllied(player.team())){
             Events.fire(new WinEvent());
         }else{
             Events.fire(new LoseEvent());

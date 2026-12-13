@@ -41,6 +41,8 @@ public class Rules{
     public boolean wavesSpawnAtCores = true;
     /** Whether the game objective is PvP. Note that this enables automatic hosting. */
     public boolean pvp;
+    /** RTS skirmish match: PvP-style core elimination with alliances, fog of war and AI slots. Implies pvp. */
+    public boolean skirmish;
     /** Whether is waiting for players enabled in PvP. */
     public boolean pvpAutoPause = true;
     /** Whether pause is enabled or not in singleplayer */
@@ -274,7 +276,9 @@ public class Rules{
 
     /** Returns the gamemode that best fits these rules. */
     public Gamemode mode(){
-        if(pvp){
+        if(skirmish){
+            return Gamemode.skirmish;
+        }else if(pvp){
             return Gamemode.pvp;
         }else if(editor){
             return Gamemode.editor;
@@ -368,6 +372,13 @@ public class Rules{
         public boolean buildAi;
         /** Tier of builder AI. [0, 1] */
         public float buildAiTier = 1f;
+
+        /** Skirmish alliance id. 0 = no alliance (team plays alone). Teams sharing the same non-zero id are allies. */
+        public int alliance = 0;
+        /** Skirmish: whether this team is controlled by the skirmish AI (no human players are assigned to it). */
+        public boolean skirmishAi;
+        /** Skirmish AI difficulty; only {@link SkirmishDifficulty#brutal} may receive resource/production bonuses. */
+        public SkirmishDifficulty aiDifficulty = SkirmishDifficulty.medium;
 
         /** Enables "RTS" unit AI. */
         public boolean rtsAi;

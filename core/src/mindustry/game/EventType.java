@@ -387,6 +387,15 @@ public class EventType{
         }
     }
 
+    /** Fired (server side) once when a skirmish team loses its last core. */
+    public static class TeamEliminatedEvent{
+        public final Team team;
+
+        public TeamEliminatedEvent(Team team){
+            this.team = team;
+        }
+    }
+
     public static class GameOverEvent{
         public final Team winner;
 

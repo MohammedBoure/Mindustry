@@ -104,6 +104,18 @@ public final class FogControl implements CustomChunk{
     public boolean isDiscovered(Team team, int x, int y){
         if(!state.rules.staticFog || !state.rules.fog || team == null || team.isAI()) return true;
 
+        if(isDiscoveredOwn(team, x, y)) return true;
+
+        //skirmish allies share exploration
+        if(state.rules.skirmish){
+            for(var other : state.teams.present){
+                if(other.team != team && team.isAllied(other.team) && isDiscoveredOwn(other.team, x, y)) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isDiscoveredOwn(Team team, int x, int y){
         var data = getDiscovered(team);
         if(data == null) return false;
         if(x < 0 || y < 0 || x >= ww || y >= wh) return false;
@@ -117,6 +129,18 @@ public final class FogControl implements CustomChunk{
     public boolean isVisibleTile(Team team, int x, int y){
         if(!state.rules.fog|| team == null || team.isAI()) return true;
 
+        if(isVisibleOwn(team, x, y)) return true;
+
+        //skirmish allies share vision
+        if(state.rules.skirmish){
+            for(var other : state.teams.present){
+                if(other.team != team && team.isAllied(other.team) && isVisibleOwn(other.team, x, y)) return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isVisibleOwn(Team team, int x, int y){
         var data = data(team);
         if(data == null) return false;
         return data.read.get(Mathf.clamp(x, 0, ww - 1) + Mathf.clamp(y, 0, wh - 1) * ww);
@@ -169,7 +193,7 @@ public final class FogControl implements CustomChunk{
         if(!state.rules.staticFog) return;
 
         staticEvents.add(event);
-        if(!skipRender && !headless && FogEvent.team(event) == Vars.player.team().id){
+        if(!skipRender && !headless && Team.get(FogEvent.team(event)).isAllied(Vars.player.team())){
             renderer.fog.handleEvent(event);
         }
     }

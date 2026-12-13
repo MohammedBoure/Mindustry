@@ -54,6 +54,7 @@ public class UI implements ApplicationListener, Loadable{
     public AboutDialog about;
     public GameOverDialog restart;
     public CustomGameDialog custom;
+    public SkirmishGameDialog skirmish;
     public EditorMapsDialog maps;
     public LoadDialog load;
     public DiscordDialog discord;
@@ -207,6 +208,7 @@ public class UI implements ApplicationListener, Loadable{
         discord = new DiscordDialog();
         load = new LoadDialog();
         custom = new CustomGameDialog();
+        skirmish = new SkirmishGameDialog();
         language = new LanguageDialog();
         database = new DatabaseDialog();
         settings = new SettingsMenuDialog();

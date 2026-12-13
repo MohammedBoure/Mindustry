@@ -64,12 +64,17 @@ public final class FogRenderer{
 
             Team team = player.team();
 
-            for(var build : indexer.getFlagged(team, BlockFlag.hasFogRadius)){
-                poly(build.x, build.y, build.fogRadius() * tilesize);
-            }
+            for(var data : state.teams.present){
+                //skirmish allies share vision
+                if(!team.isAllied(data.team)) continue;
 
-            for(var unit : team.data().units){
-                poly(unit.x, unit.y, unit.type.fogRadius * tilesize);
+                for(var build : indexer.getFlagged(data.team, BlockFlag.hasFogRadius)){
+                    poly(build.x, build.y, build.fogRadius() * tilesize);
+                }
+
+                for(var unit : data.units){
+                    poly(unit.x, unit.y, unit.type.fogRadius * tilesize);
+                }
             }
 
             dynamicFog.end();
@@ -142,9 +147,12 @@ public final class FogRenderer{
         Draw.color();
         int ww = world.width(), wh = world.height();
 
-        var data = fogControl.getDiscovered(player.team());
+        var own = fogControl.getDiscovered(player.team());
         int len = world.width() * world.height();
-        if(data != null){
+        for(var other : state.teams.present){
+            if(!player.team().isAllied(other.team)) continue;
+            var data = other.team == player.team() ? own : fogControl.getDiscovered(other.team);
+            if(data == null) continue;
             for(int i = 0; i < len; i++){
                 if(data.get(i)){
                     //TODO slow, could do scanlines instead at the very least.

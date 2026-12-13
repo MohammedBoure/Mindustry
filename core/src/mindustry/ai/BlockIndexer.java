@@ -392,7 +392,7 @@ public class BlockIndexer{
         //when team data is not initialized, scan through every team. this is terrible
         if(data.isEmpty()){
             for(Team enemy : Team.all){
-                if(enemy == team || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
+                if(team.isAllied(enemy) || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
                 var set = getFlagged(enemy)[type.ordinal()];
                 if(set != null){
                     breturnArray.addAll(set);
@@ -401,7 +401,7 @@ public class BlockIndexer{
         }else{
             for(int i = 0; i < data.size; i++){
                 Team enemy = data.items[i].team;
-                if(enemy == team || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
+                if(team.isAllied(enemy) || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
                 var set = getFlagged(enemy)[type.ordinal()];
                 if(set != null){
                     breturnArray.addAll(set);
@@ -463,7 +463,7 @@ public class BlockIndexer{
 
         for(int i = 0; i < activeTeams.size; i++){
             Team enemy = activeTeams.items[i];
-            if(enemy == team || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
+            if(team.isAllied(enemy) || (enemy == Team.derelict && !state.rules.coreCapture)) continue;
 
             Building candidate = findTile(enemy, x, y, range, b -> pred.get(b) && b.isDiscovered(team), true, source);
             if(candidate == null) continue;

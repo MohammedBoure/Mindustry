@@ -100,6 +100,7 @@ public class Logic implements ApplicationListener{
         });
 
         Events.on(WorldLoadEvent.class, e -> {
+            skirmishEliminated.clear();
 
             if(state.isCampaign()){
                 //enable building AI on campaign unless the preset disables it
@@ -324,6 +325,50 @@ public class Logic implements ApplicationListener{
         Events.fire(new WaveEvent());
     }
 
+    /** Teams already reported as eliminated this skirmish. Server side only. */
+    private final arc.struct.Bits skirmishEliminated = new arc.struct.Bits(256);
+
+    /**
+     * Server-authoritative skirmish victory check.
+     * A team is eliminated when its last core is destroyed. An alliance loses only when all of its teams are eliminated;
+     * the match ends when at most one alliance still has a core.
+     */
+    private void checkSkirmishState(){
+        if(state.gameOver) return;
+
+        Team anyAlive = null;
+        int aliveAlliances = 0;
+        int firstKey = 0;
+
+        for(TeamData data : state.teams.getActive()){
+            Team team = data.team;
+            if(team == Team.derelict) continue;
+
+            if(!data.isAlive()){
+                if(!skirmishEliminated.get(team.id)){
+                    skirmishEliminated.set(team.id);
+                    Events.fire(new TeamEliminatedEvent(team));
+                    Call.sendMessage(Core.bundle.format("skirmish.eliminated", team.coloredName()));
+                }
+                continue;
+            }
+
+            int key = team.allianceKey();
+            if(anyAlive == null){
+                anyAlive = team;
+                firstKey = key;
+                aliveAlliances = 1;
+            }else if(key != firstKey){
+                aliveAlliances ++;
+            }
+        }
+
+        if(aliveAlliances <= 1){
+            state.gameOver = true;
+            Events.fire(new GameOverEvent(anyAlive == null ? Team.derelict : anyAlive));
+        }
+    }
+
     private void checkGameState(){
         //campaign maps do not have a 'win' state!
         if(state.isCampaign()){
@@ -356,6 +401,8 @@ public class Logic implements ApplicationListener{
             if(!state.rules.attackMode && state.teams.playerCores().size == 0 && !state.gameOver){
                 state.gameOver = true;
                 Events.fire(new GameOverEvent(state.rules.waveTeam));
+            }else if(state.rules.skirmish){
+                checkSkirmishState();
             }else if(state.rules.attackMode){
                 //count # of teams alive
                 int countAlive = state.teams.getActive().count(t -> t.isAlive() && t.team != Team.derelict);
@@ -427,14 +474,14 @@ public class Logic implements ApplicationListener{
     public static void updateGameOver(Team winner){
         state.gameOver = true;
         if(!headless){
-            state.won = player.team() == winner;
+            state.won = player.team().isAllied(winner);
         }
     }
 
     @Remote(called = Loc.both)
     public static void gameOver(Team winner){
         state.stats.wavesLasted = state.wave;
-        state.won = player.team() == winner;
+        state.won = player.team().isAllied(winner);
         Time.run(60f * 3f, () -> ui.restart.show(winner));
         netClient.setQuiet();
     }
@@ -560,7 +607,7 @@ public class Logic implements ApplicationListener{
                             });
                         }
                         //does not work on PvP so built-in attack maps can have it on by default without issues
-                        if(rules.buildAi && !state.rules.pvp){
+                        if(rules.buildAi && (!state.rules.pvp || state.rules.skirmish)){
                             if(data.buildAi == null) data.buildAi = new BaseBuilderAI(data);
                             data.buildAi.update();
                         }

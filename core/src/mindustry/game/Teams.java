@@ -258,7 +258,7 @@ public class Teams{
             Seq<Team> enemies = new Seq<>();
 
             for(TeamData other : active){
-                if(data.team != other.team){
+                if(data.team != other.team && !data.team.isAllied(other.team)){
                     enemies.add(other.team);
                 }
             }

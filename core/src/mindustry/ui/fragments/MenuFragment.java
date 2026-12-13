@@ -212,6 +212,7 @@ public class MenuFragment{
                         new MenuButton("@campaign", Icon.play, () -> checkPlay(ui.planet::show)),
                         new MenuButton("@joingame", Icon.add, () -> checkPlay(ui.join::show)),
                         new MenuButton("@customgame", Icon.terrain, () -> checkPlay(ui.custom::show)),
+                        new MenuButton("@skirmish", Icon.units, () -> checkPlay(ui.skirmish::show)),
                         new MenuButton("@loadgame", Icon.download, () -> checkPlay(ui.load::show))
                     ),
                     new MenuButton("@database.button", Icon.menu,

@@ -113,6 +113,25 @@ public class Team implements Comparable<Team>, Senseable{
         return (state.rules.waves || state.rules.attackMode || state.isCampaign()) && this != state.rules.defaultTeam && !state.rules.pvp;
     }
 
+    /** @return whether this team is controlled by the skirmish AI. Such teams are NOT {@link #isAI()}: they obey fog of war and use player-style rules. */
+    public boolean isSkirmishAI(){
+        return state.rules.skirmish && rules().skirmishAi;
+    }
+
+    /** @return whether the other team is this team, or (in skirmish) shares a non-zero alliance id with it. */
+    public boolean isAllied(Team other){
+        if(this == other) return true;
+        if(!state.rules.skirmish || this == derelict || other == derelict) return false;
+        int a = rules().alliance;
+        return a != 0 && a == other.rules().alliance;
+    }
+
+    /** @return an id identifying this team's alliance for victory purposes; non-allied teams get unique negative ids. */
+    public int allianceKey(){
+        int a = state.rules.skirmish ? rules().alliance : 0;
+        return a != 0 ? a : -(id + 1);
+    }
+
     /** @return whether this team is solely comprised of AI (with no players possible). */
     public boolean isOnlyAI(){
         return isAI() && data().players.size == 0;
