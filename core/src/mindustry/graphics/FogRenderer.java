@@ -77,6 +77,15 @@ public final class FogRenderer{
                 }
             }
 
+            //owned territory zones grant vision (especially radar zones)
+            if(territoryZones != null){
+                for(var zone : territoryZones.zones){
+                    if(zone.owner != Team.derelict && team.isAllied(zone.owner)){
+                        poly(zone.def.worldX(), zone.def.worldY(), zone.def.visionRadiusTiles() * tilesize);
+                    }
+                }
+            }
+
             dynamicFog.end();
             ScissorStack.pop();
             Draw.proj(Core.camera);

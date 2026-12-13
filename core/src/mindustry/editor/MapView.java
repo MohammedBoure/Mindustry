@@ -1,6 +1,7 @@
 package mindustry.editor;
 
 import arc.*;
+import arc.func.*;
 import arc.graphics.*;
 import arc.graphics.g2d.*;
 import arc.input.*;
@@ -23,6 +24,11 @@ public class MapView extends Element implements GestureListener{
     private float zoom = 1f;
     private boolean grid = false;
     private GridImage image = new GridImage(0, 0);
+    private @Nullable Cons<Point2> zonePickCallback;
+
+    public void startZonePick(Cons<Point2> callback){
+        this.zonePickCallback = callback;
+    }
     private Vec2 vec = new Vec2();
     private Rect rect = new Rect();
     private Vec2[][] brushPolygons = new Vec2[MapEditor.brushSizes.length][0];
@@ -84,6 +90,16 @@ public class MapView extends Element implements GestureListener{
 
                 mousex = x;
                 mousey = y;
+
+                if(zonePickCallback != null && button == KeyCode.mouseLeft){
+                    Point2 picked = project(x, y);
+                    picked.x = Mathf.clamp(picked.x, 0, Math.max(0, editor.width() - 1));
+                    picked.y = Mathf.clamp(picked.y, 0, Math.max(0, editor.height() - 1));
+                    Cons<Point2> cb = zonePickCallback;
+                    zonePickCallback = null;
+                    cb.get(picked);
+                    return true;
+                }
 
                 Point2 p = project(x, y);
                 lastx = p.x;
@@ -283,6 +299,19 @@ public class MapView extends Element implements GestureListener{
         }
 
         float scaling = zoom * Math.min(width, height) / editor.width();
+
+        //draw configured Territory Zones on the editor canvas
+        if(!state.rules.territoryZones.isEmpty()){
+            Lines.stroke(Scl.scl(2f));
+            for(int i = 0; i < state.rules.territoryZones.size; i++){
+                var z = state.rules.territoryZones.items[i];
+                Vec2 center = unproject(z.x, z.y).add(x + scaling / 2f, y + scaling / 2f);
+                Draw.color(Pal.accent, 0.85f);
+                Lines.dashCircle(center.x, center.y, z.radius * scaling);
+                Lines.poly(center.x, center.y, 4, scaling * 1.5f);
+            }
+            Draw.reset();
+        }
 
         Draw.color(Pal.accent);
         Lines.stroke(Scl.scl(2f));

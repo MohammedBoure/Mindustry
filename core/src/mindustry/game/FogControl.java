@@ -198,6 +198,19 @@ public final class FogControl implements CustomChunk{
         }
     }
 
+    public void forceUpdateZone(Team team, int tx, int ty, int radiusTiles){
+        if(!state.rules.fog || fog == null || team == null) return;
+        if(fog[team.id] == null){
+            fog[team.id] = new FogData();
+        }
+        fog[team.id].dynamicUpdated = true;
+        if(state.rules.staticFog){
+            synchronized(staticEvents){
+                pushEvent(FogEvent.get(tx, ty, radiusTiles, team.id), false);
+            }
+        }
+    }
+
     public void forceUpdate(Team team, Building build){
         if(state.rules.fog && fog[team.id] != null){
             fog[team.id].dynamicUpdated = true;
@@ -302,6 +315,15 @@ public final class FogControl implements CustomChunk{
                     //add building updates
                     for(var build : indexer.getFlagged(team.team, BlockFlag.hasFogRadius)){
                         dynamicEventQueue.add(FogEvent.get(build.tile.x, build.tile.y, Mathf.round(build.fogRadius()), build.team.id));
+                    }
+
+                    //add owned territory zone vision (radar zones grant large vision radius)
+                    if(territoryZones != null){
+                        for(var zone : territoryZones.zones){
+                            if(zone.owner == team.team){
+                                dynamicEventQueue.add(FogEvent.get(zone.def.x, zone.def.y, Mathf.round(zone.def.visionRadiusTiles()), team.team.id));
+                            }
+                        }
                     }
 
                     //add unit updates

@@ -366,6 +366,14 @@ public class Logic implements ApplicationListener{
         if(aliveAlliances <= 1){
             state.gameOver = true;
             Events.fire(new GameOverEvent(anyAlive == null ? Team.derelict : anyAlive));
+            return;
+        }
+
+        Team territoryWinner = territoryZones.checkDominanceVictory();
+        if(territoryWinner != null){
+            state.gameOver = true;
+            Call.sendMessage(Core.bundle.format("zone.victory", territoryWinner.coloredName()));
+            Events.fire(new GameOverEvent(territoryWinner));
         }
     }
 
@@ -412,6 +420,13 @@ public class Logic implements ApplicationListener{
                     TeamData left = state.teams.getActive().find(t -> t.isAlive() && t.team != Team.derelict);
                     Events.fire(new GameOverEvent(left == null ? Team.derelict : left.team));
                     state.gameOver = true;
+                }else if(!state.gameOver){
+                    Team territoryWinner = territoryZones.checkDominanceVictory();
+                    if(territoryWinner != null){
+                        state.gameOver = true;
+                        Call.sendMessage(Core.bundle.format("zone.victory", territoryWinner.coloredName()));
+                        Events.fire(new GameOverEvent(territoryWinner));
+                    }
                 }
             }else if(!state.gameOver && state.rules.waves && (state.enemies == 0 && state.rules.winWave > 0 && state.wave >= state.rules.winWave && !spawner.isSpawning())){
                 state.gameOver = true;
@@ -595,6 +610,7 @@ public class Logic implements ApplicationListener{
                 //weather is serverside
                 if(!net.client() && !state.isEditor()){
                     updateWeather();
+                    territoryZones.update();
 
                     for(TeamData data : state.teams.getActive()){
                         var rules = data.team.rules();

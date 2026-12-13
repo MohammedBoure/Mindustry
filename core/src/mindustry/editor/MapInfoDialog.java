@@ -19,6 +19,7 @@ public class MapInfoDialog extends BaseDialog{
     private MapGenerateDialog generate = new MapGenerateDialog(false);
     private CustomRulesDialog ruleInfo = new CustomRulesDialog();
     private MapObjectivesDialog objectives = new MapObjectivesDialog();
+    private MapZonesDialog zones = new MapZonesDialog();
     private MapLocalesDialog locales = new MapLocalesDialog();
     private MapProcessorsDialog processors = new MapProcessorsDialog();
     private MapAssetsDialog patches = new MapAssetsDialog();
@@ -117,6 +118,11 @@ public class MapInfoDialog extends BaseDialog{
                 }).marginLeft(10f);
 
                 r.row();
+
+                r.button("@editor.zones", Icon.map, style, () -> {
+                    hide();
+                    zones.show();
+                }).marginLeft(10f).colspan(2).width(460f).row();
 
                 r.button("@asset.title", Icon.fileCode, style, () -> {
                     hide();

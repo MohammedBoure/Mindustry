@@ -43,6 +43,12 @@ public class Rules{
     public boolean pvp;
     /** RTS skirmish match: PvP-style core elimination with alliances, fog of war and AI slots. Implies pvp. */
     public boolean skirmish;
+    /** Capturable strategic territory zones defined on this map. */
+    public Seq<TerritoryZones.ZoneDef> territoryZones = new Seq<>();
+    /** Whether holding a strict majority of territory zones for {@link #territoryHoldTime} seconds wins the match. */
+    public boolean territoryVictory = true;
+    /** Seconds an alliance must hold a strict majority of territory zones to win via Territory Dominance. */
+    public float territoryHoldTime = 120f;
     /** Whether is waiting for players enabled in PvP. */
     public boolean pvpAutoPause = true;
     /** Whether pause is enabled or not in singleplayer */

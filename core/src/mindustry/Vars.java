@@ -292,6 +292,7 @@ public class Vars implements Loadable{
     public static Pathfinder pathfinder;
     public static ControlPathfinder controlPath;
     public static FogControl fogControl;
+    public static TerritoryZones territoryZones;
 
     public static Control control;
     public static Logic logic;
@@ -365,6 +366,7 @@ public class Vars implements Loadable{
         pathfinder = new Pathfinder();
         controlPath = new ControlPathfinder();
         fogControl = new FogControl();
+        territoryZones = new TerritoryZones();
         bases = new BaseRegistry();
         logicVars = new GlobalVars();
         assetCache = new DataAssetCache();

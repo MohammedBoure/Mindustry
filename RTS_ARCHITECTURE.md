@@ -35,6 +35,11 @@
 - Skirmish AI teams are **not** `Team.isAI()`; they are player-style teams flagged `TeamRule.skirmishAi` (obey fog). Phase 1 only wires existing `rtsAi` + `buildAi`; the real `SkirmishAI` brain is Phase 3.
 - **Known Phase 1 limits:** splash/area damage (`Damage.damage`), lightning and a few ability effects still ignore alliances (friendly fire possible); no "closed" slot option; skirmish entry is desktop-menu only (mobile menu later).
 
+### Phase 2 implementation notes
+- **`game/TerritoryZones.java`**: `ZoneType` (`resource`, `radar`, `outpost`, `dropzone`), JSON-serialized `ZoneDef` in `Rules.territoryZones`, runtime `ZoneState` persisted via `CustomChunk("territory-zones")` and synced over MP via `@Remote` (`syncTerritoryZone`, `syncTerritoryDominance`).
+- **Bonuses & Victory:** `resource` deposits items into core every 5s; `radar` grants 2.5x vision in `FogControl`/`FogRenderer`; `outpost` blocks enemy construction within 2x radius via `Teams.anyEnemyCoresWithinBuildRadius`; `dropzone` deploys reinforcements every 30s. Holding a strict majority for `Rules.territoryHoldTime` (default 120s) triggers Territory Dominance victory in `Logic`.
+- **Visuals, HUD & Editor:** `ZoneRenderer` (world capture rings, progress arc/bar), `MinimapRenderer` zone markers, compact top-center Territory HUD + Dominance countdown in `HudFragment`, `MapZonesDialog` + `MapView` "Pick on Map" and canvas overlay in Map Editor, and `territoryVictory` toggle in `SkirmishSetupDialog`.
+
 ## 3. Target Class Map
 
 ### 3.1 Gamemode, Rules, Victory — `mindustry.game`, `mindustry.core`

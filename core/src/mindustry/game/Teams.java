@@ -67,6 +67,9 @@ public class Teams{
                 }
             }
         }
+        if(territoryZones != null && territoryZones.anyEnemyOutpostWithinBuildRadius(team, x, y)){
+            return true;
+        }
         return false;
     }
 

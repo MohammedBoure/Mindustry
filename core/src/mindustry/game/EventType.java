@@ -387,6 +387,28 @@ public class EventType{
         }
     }
 
+    /** Fired (server side) when a territory zone changes ownership or is neutralized. */
+    public static class ZoneCaptureEvent{
+        public final TerritoryZones.ZoneState zone;
+        public final Team previousOwner;
+        public final Team newOwner;
+
+        public ZoneCaptureEvent(TerritoryZones.ZoneState zone, Team previousOwner, Team newOwner){
+            this.zone = zone;
+            this.previousOwner = previousOwner;
+            this.newOwner = newOwner;
+        }
+    }
+
+    /** Fired (server side) when a territory zone becomes contested by opposing alliances. */
+    public static class ZoneContestedEvent{
+        public final TerritoryZones.ZoneState zone;
+
+        public ZoneContestedEvent(TerritoryZones.ZoneState zone){
+            this.zone = zone;
+        }
+    }
+
     /** Fired (server side) once when a skirmish team loses its last core. */
     public static class TeamEliminatedEvent{
         public final Team team;

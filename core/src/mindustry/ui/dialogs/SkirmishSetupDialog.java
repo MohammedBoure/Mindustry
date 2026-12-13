@@ -17,6 +17,7 @@ public class SkirmishSetupDialog extends BaseDialog{
     private Map map;
     private final Seq<Slot> slots = new Seq<>();
     private boolean fog = true;
+    private boolean territoryVictory = true;
     private float brutalBonus = SkirmishDifficulty.defaultBonus;
 
     public SkirmishSetupDialog(){
@@ -34,6 +35,7 @@ public class SkirmishSetupDialog extends BaseDialog{
 
         this.map = map;
         slots.set(SkirmishSetup.defaultSlots(map));
+        territoryVictory = map.applyRules(Gamemode.skirmish).territoryVictory;
         rebuild();
         show();
     }
@@ -71,6 +73,12 @@ public class SkirmishSetupDialog extends BaseDialog{
         cont.check("@rules.fog", fog, v -> fog = v).left().padTop(6f);
         cont.row();
 
+        int zoneCount = map.applyRules(Gamemode.skirmish).territoryZones.size;
+        if(zoneCount > 0){
+            cont.check(Core.bundle.format("skirmish.territoryvictory", zoneCount), territoryVictory, v -> territoryVictory = v).left().padTop(4f);
+            cont.row();
+        }
+
         cont.table(t -> {
             t.add("@skirmish.brutalbonus").padRight(8f);
             Label value = new Label(bonusText());
@@ -101,6 +109,7 @@ public class SkirmishSetupDialog extends BaseDialog{
 
         Rules rules = map.applyRules(Gamemode.skirmish);
         rules.fog = fog;
+        rules.territoryVictory = territoryVictory;
         SkirmishSetup.apply(rules, slots, brutalBonus);
 
         hide();

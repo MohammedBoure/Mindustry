@@ -651,6 +651,42 @@ public class HudFragment{
             }).blink(Color.white).outline(new Color(0, 0, 0, 0.6f), 7f)).grow())
             .fillX().width(320f).height(60f).name("boss").visible(() -> state.rules.waves && state.boss() != null && !(mobile && Core.graphics.isPortrait())).padTop(7).row();
 
+            //compact Territory Control HUD indicator
+            var territoryText = new StringBuilder();
+            t.table(Styles.black6, tz -> {
+                tz.margin(6f);
+                tz.label(() -> {
+                    territoryText.setLength(0);
+                    if(territoryZones == null || territoryZones.zones.isEmpty()) return territoryText;
+                    int total = territoryZones.zones.size;
+                    int playerOwned = territoryZones.countOwnedByAlliance(player.team());
+                    int neutral = 0;
+                    for(int i = 0; i < total; i++){
+                        if(territoryZones.zones.items[i].owner == Team.derelict) neutral++;
+                    }
+                    int enemyOwned = total - playerOwned - neutral;
+                    territoryText.append(Core.bundle.format("zone.hud.summary",
+                        "[#" + player.team().color + "]" + playerOwned + "[]",
+                        "[lightgray]" + neutral + "[]",
+                        "[scarlet]" + enemyOwned + "[]",
+                        total));
+                    return territoryText;
+                }).style(Styles.outlineLabel).row();
+
+                tz.collapser(dom -> dom.add(new Bar(
+                    () -> {
+                        if(territoryZones == null || territoryZones.dominantTeam == Team.derelict) return "";
+                        int rem = Math.max(0, Mathf.ceil(state.rules.territoryHoldTime - territoryZones.dominanceTimer));
+                        return Core.bundle.format("zone.hud.dominance",
+                            territoryZones.dominantTeam.coloredName(),
+                            Strings.formatMillis(rem * 1000L));
+                    },
+                    () -> territoryZones != null && territoryZones.dominantTeam != Team.derelict ? territoryZones.dominantTeam.color : Pal.accent,
+                    () -> territoryZones == null || state.rules.territoryHoldTime <= 0f ? 0f : Mathf.clamp(territoryZones.dominanceTimer / state.rules.territoryHoldTime)
+                )).width(280f).height(24f).padTop(4f), true,
+                () -> territoryZones != null && state.rules.territoryVictory && territoryZones.dominantTeam != Team.derelict).row();
+            }).name("territory").visible(() -> territoryZones != null && territoryZones.hasZones() && shown()).padTop(4f).row();
+
             t.table(Styles.black3, p -> p.margin(4).label(() -> hudText).style(Styles.outlineLabel)).touchable(Touchable.disabled).with(p -> hudLabel = p)
                 .with(p -> p.visible(() -> (p.color.a = Mathf.lerpDelta(p.color.a, Mathf.num(showHudText), 0.2f)) >= 0.001f));
         });

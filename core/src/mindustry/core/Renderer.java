@@ -30,6 +30,7 @@ public class Renderer implements ApplicationListener{
 
     public final BlockRenderer blocks = new BlockRenderer();
     public final FogRenderer fog = new FogRenderer();
+    public final ZoneRenderer zones = new ZoneRenderer();
     public final MinimapRenderer minimap = new MinimapRenderer();
     public final OverlayRenderer overlays = new OverlayRenderer();
     public final LightRenderer lights = new LightRenderer();
@@ -334,6 +335,9 @@ public class Renderer implements ApplicationListener{
 
         Draw.draw(Layer.background, this::drawBackground);
         Draw.draw(Layer.floor, blocks.floor::drawFloor);
+        if(territoryZones != null && territoryZones.hasZones()){
+            Draw.draw(Layer.floor + 1f, zones::drawGround);
+        }
         Draw.draw(Layer.block - 1, blocks::drawShadows);
         Draw.draw(Layer.block - 0.09f, () -> {
             blocks.floor.beginDraw();
@@ -416,6 +420,9 @@ public class Renderer implements ApplicationListener{
         Draw.reset();
 
         Draw.draw(Layer.overlayUI, overlays::drawTop);
+        if(territoryZones != null && territoryZones.hasZones()){
+            Draw.draw(Layer.overlayUI + 0.1f, zones::drawOverlay);
+        }
         if(state.rules.fog) Draw.draw(Layer.fogOfWar, fog::drawFog);
         Draw.draw(Layer.space, () -> {
             if(launchAnimator == null || landTime <= 0f) return;

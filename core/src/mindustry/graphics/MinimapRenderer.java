@@ -12,6 +12,7 @@ import arc.util.*;
 import arc.util.pooling.*;
 import mindustry.content.*;
 import mindustry.entities.*;
+import mindustry.game.*;
 import mindustry.game.EventType.*;
 import mindustry.gen.*;
 import mindustry.io.*;
@@ -286,6 +287,18 @@ public class MinimapRenderer{
         });
         for(var marker : state.markers.mapMarkers){
             marker.draw(1);
+        }
+        if(territoryZones != null && !territoryZones.zones.isEmpty()){
+            Lines.stroke(scaleFactor * 1.4f);
+            for(int i = 0; i < territoryZones.zones.size; i++){
+                var z = territoryZones.zones.items[i];
+                Color col = z.contested
+                    ? Tmp.c1.set(Color.orange).lerp(Color.scarlet, Mathf.absin(Time.time, 4f, 1f))
+                    : (z.owner == Team.derelict ? Color.lightGray : z.owner.color);
+                Draw.color(col, 0.9f);
+                Lines.circle(z.def.worldX(), z.def.worldY(), z.def.worldRadius());
+                Fill.poly(z.def.worldX(), z.def.worldY(), 4, scaleFactor * 6f);
+            }
         }
         Draw.reset();
 
