@@ -12,5 +12,13 @@
   "default_ai_slots": 0,
   "default_difficulty": "hard",
   "default_playstyle": "balanced",
-  "default_fog": true
+  "default_fog": true,
+  "bore": {
+    "enabled": false,
+    "bin": "bore",
+    "server": "107.175.89.174",
+    "secret": "",
+    "game_remote_port": 6567,
+    "api_remote_port": 0
+  }
 }

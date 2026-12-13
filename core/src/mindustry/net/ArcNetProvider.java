@@ -228,7 +228,20 @@ public class ArcNetProvider implements NetProvider{
                     }
                 });
 
-                client.connect(5000, ip, port, port);
+                try{
+                    client.connect(5000, ip, port, port);
+                }catch(Exception udpErr){
+                    //Fallback to TCP-only for TCP tunnels such as Bore
+                    client.stop();
+                    Threads.daemon("Net Client", () -> {
+                        try{
+                            client.run();
+                        }catch(Exception e){
+                            if(!(e instanceof ClosedSelectorException)) net.handleException(e);
+                        }
+                    });
+                    client.connect(5000, ip, port);
+                }
                 success.run();
             }catch(Exception e){
                 if(netClient.isConnecting()){
@@ -247,7 +260,7 @@ public class ArcNetProvider implements NetProvider{
     @Override
     public void sendClient(Object object, boolean reliable){
         try{
-            if(reliable){
+            if(reliable || client.getRemoteAddressUDP() == null){
                 client.sendTCP(object);
             }else{
                 client.sendUDP(object);

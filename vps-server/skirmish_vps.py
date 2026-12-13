@@ -2,9 +2,9 @@
 """
 Mindustry RTS Skirmish — Dedicated VPS Server Orchestrator (Python 3 stdlib only).
 
-Supervises Mindustry's headless Java game server (`server-release.jar`), auto-hosts
-RTS Skirmish matches, restarts on crash, and exposes a JSON HTTP API for live status
-and remote match control.
+Supervises Mindustry's headless Java game server (`server-release.jar`), optionally
+exposes the game and HTTP API ports through a Bore TCP tunnel (`ekzhang/bore`),
+auto-hosts RTS Skirmish matches, and exposes a JSON HTTP API for live status and control.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import argparse
 import collections
 import json
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -37,7 +38,93 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "default_difficulty": "hard",
     "default_playstyle": "balanced",
     "default_fog": True,
+    "bore": {
+        "enabled": False,
+        "bin": "bore",
+        "server": "",
+        "secret": "",
+        "game_remote_port": 6567,
+        "api_remote_port": 8080,
+    },
 }
+
+BORE_LISTEN_RE = re.compile(r"listening at ([^\s:]+):(\d+)")
+
+
+class BoreTunnel:
+    """Supervises a single `bore local` TCP tunnel and parses the assigned external port."""
+
+    def __init__(self, name: str, bin_path: str, local_port: int, server: str, secret: str, remote_port: int):
+        self.name = name
+        self.bin_path = os.path.expanduser(bin_path)
+        self.local_port = local_port
+        self.server = server
+        self.secret = secret
+        self.remote_port = remote_port
+        self.proc: subprocess.Popen[str] | None = None
+        self.external_host: str | None = None
+        self.external_port: int | None = None
+        self.stopping = False
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        self.stopping = False
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self.stopping = True
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+            try:
+                self.proc.wait(timeout=4)
+            except Exception:
+                self.proc.kill()
+        self.proc = None
+
+    def _loop(self) -> None:
+        while not self.stopping:
+            cmd = [self.bin_path, "local", str(self.local_port), "--to", self.server]
+            if self.remote_port > 0:
+                cmd.extend(["--port", str(self.remote_port)])
+            if self.secret:
+                cmd.extend(["--secret", self.secret])
+
+            try:
+                self.proc = subprocess.Popen(
+                    cmd,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    text=True,
+                    bufsize=1,
+                )
+            except FileNotFoundError:
+                print(f"[BORE:{self.name}] ERROR: binary '{self.bin_path}' not found.", flush=True)
+                return
+
+            port_already_in_use = False
+            assert self.proc.stdout is not None
+            for line in self.proc.stdout:
+                cleaned = line.rstrip("\r\n")
+                if not cleaned:
+                    continue
+                print(f"[BORE:{self.name}] {cleaned}", flush=True)
+                if "port already in use" in cleaned.lower():
+                    port_already_in_use = True
+                m = BORE_LISTEN_RE.search(cleaned)
+                if m:
+                    self.external_host = m.group(1)
+                    self.external_port = int(m.group(2))
+
+            code = self.proc.wait()
+            self.external_port = None
+            if self.stopping:
+                break
+            if port_already_in_use and self.remote_port > 0:
+                print(f"[BORE:{self.name}] Remote port {self.remote_port} in use; falling back to auto-assigned port.", flush=True)
+                self.remote_port = 0
+            print(f"[BORE:{self.name}] Exited with code {code}; reconnecting in 3s...", flush=True)
+            time.sleep(3)
 
 
 class MindustryServerManager:
@@ -58,14 +145,43 @@ class MindustryServerManager:
             "fog": cfg["default_fog"],
         }
         self._supervisor_thread: threading.Thread | None = None
+        self.tunnels: list[BoreTunnel] = []
 
     def start(self) -> None:
         self.stopping = False
         self._supervisor_thread = threading.Thread(target=self._supervise_loop, daemon=True)
         self._supervisor_thread.start()
 
+        bore_cfg = self.cfg.get("bore", {})
+        if bore_cfg.get("enabled") and bore_cfg.get("server"):
+            game_tunnel = BoreTunnel(
+                name="game",
+                bin_path=str(bore_cfg.get("bin", "bore")),
+                local_port=int(self.cfg["game_port"]),
+                server=str(bore_cfg["server"]),
+                secret=str(bore_cfg.get("secret", "")),
+                remote_port=int(bore_cfg.get("game_remote_port", 6567)),
+            )
+            game_tunnel.start()
+            self.tunnels.append(game_tunnel)
+
+            api_rport = int(bore_cfg.get("api_remote_port", 0))
+            if api_rport >= 0:
+                api_tunnel = BoreTunnel(
+                    name="api",
+                    bin_path=str(bore_cfg.get("bin", "bore")),
+                    local_port=int(self.cfg["api_port"]),
+                    server=str(bore_cfg["server"]),
+                    secret=str(bore_cfg.get("secret", "")),
+                    remote_port=api_rport,
+                )
+                api_tunnel.start()
+                self.tunnels.append(api_tunnel)
+
     def shutdown(self) -> None:
         self.stopping = True
+        for t in self.tunnels:
+            t.stop()
         with self.lock:
             if self.proc and self.proc.poll() is None:
                 try:
@@ -107,7 +223,6 @@ class MindustryServerManager:
                 )
                 self.started_at = time.time()
 
-            # Configure port and auto-host Skirmish match after brief boot pause
             threading.Thread(target=self._post_boot_init, daemon=True).start()
 
             assert self.proc.stdout is not None
@@ -190,10 +305,20 @@ class MindustryServerManager:
             uptime = int(time.time() - self.started_at) if (running and self.started_at) else 0
             recent = list(self.logs)[-25:]
 
+        external: dict[str, Any] = {}
+        for t in self.tunnels:
+            if t.external_host and t.external_port:
+                external[t.name] = {
+                    "host": t.external_host,
+                    "port": t.external_port,
+                    "address": f"{t.external_host}:{t.external_port}",
+                }
+
         return {
             "running": running,
             "uptime_seconds": uptime,
             "game_port": int(self.cfg["game_port"]),
+            "external": external,
             "match": self.current_match,
             "recent_logs": recent,
         }
@@ -265,7 +390,7 @@ def make_handler(manager: MindustryServerManager, api_token: str) -> type[BaseHT
                 self._send_json(404, {"error": "Not found"})
 
         def log_message(self, format: str, *args: Any) -> None:
-            return  # keep stdout focused on Mindustry server logs
+            return
 
     return Handler
 
@@ -274,7 +399,11 @@ def load_config(path: Path) -> dict[str, Any]:
     cfg = dict(DEFAULT_CONFIG)
     if path.exists():
         with path.open("r", encoding="utf-8") as f:
-            cfg.update(json.load(f))
+            loaded = json.load(f)
+            bore_merged = dict(DEFAULT_CONFIG["bore"])
+            bore_merged.update(loaded.get("bore", {}))
+            cfg.update(loaded)
+            cfg["bore"] = bore_merged
     if os.environ.get("MINDUSTRY_GAME_PORT"):
         cfg["game_port"] = int(os.environ["MINDUSTRY_GAME_PORT"])
     if os.environ.get("MINDUSTRY_API_PORT"):
@@ -283,6 +412,11 @@ def load_config(path: Path) -> dict[str, Any]:
         cfg["api_token"] = os.environ["MINDUSTRY_API_TOKEN"]
     if os.environ.get("MINDUSTRY_JAR"):
         cfg["jar_path"] = os.environ["MINDUSTRY_JAR"]
+    if os.environ.get("BORE_SERVER"):
+        cfg["bore"]["enabled"] = True
+        cfg["bore"]["server"] = os.environ["BORE_SERVER"]
+    if os.environ.get("BORE_SECRET"):
+        cfg["bore"]["secret"] = os.environ["BORE_SECRET"]
     return cfg
 
 
