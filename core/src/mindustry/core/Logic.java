@@ -628,6 +628,11 @@ public class Logic implements ApplicationListener{
                             data.buildAi.update();
                         }
 
+                        if(rules.skirmishAi && state.rules.skirmish){
+                            if(data.skirmishAi == null) data.skirmishAi = new SkirmishAI(data);
+                            data.skirmishAi.update();
+                        }
+
                         if(rules.rtsAi){
                             if(data.rtsAi == null) data.rtsAi = new RtsAI(data);
                             data.rtsAi.update();

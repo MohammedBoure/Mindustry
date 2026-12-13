@@ -280,6 +280,8 @@ public class Teams{
         public @Nullable BaseBuilderAI buildAi;
         /** Handles RTS unit control. */
         public @Nullable RtsAI rtsAi;
+        /** Handles dynamic RTS economy, defense, and tactical skirmish AI. */
+        public @Nullable SkirmishAI skirmishAi;
 
         private boolean presentFlag;
         private IntIntMap clusteredCounts = new IntIntMap();
@@ -473,7 +475,7 @@ public class Teams{
 
         /** @return whether this team is controlled by the AI and builds bases. */
         public boolean hasAI(){
-            return team.rules().rtsAi || team.rules().buildAi;
+            return team.rules().rtsAi || team.rules().buildAi || team.rules().skirmishAi;
         }
 
         /** @return approximate number of clustered ground units at a specific position */

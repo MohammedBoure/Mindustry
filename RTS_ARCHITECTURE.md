@@ -40,6 +40,11 @@
 - **Bonuses & Victory:** `resource` deposits items into core every 5s; `radar` grants 2.5x vision in `FogControl`/`FogRenderer`; `outpost` blocks enemy construction within 2x radius via `Teams.anyEnemyCoresWithinBuildRadius`; `dropzone` deploys reinforcements every 30s. Holding a strict majority for `Rules.territoryHoldTime` (default 120s) triggers Territory Dominance victory in `Logic`.
 - **Visuals, HUD & Editor:** `ZoneRenderer` (world capture rings, progress arc/bar), `MinimapRenderer` zone markers, compact top-center Territory HUD + Dominance countdown in `HudFragment`, `MapZonesDialog` + `MapView` "Pick on Map" and canvas overlay in Map Editor, and `territoryVictory` toggle in `SkirmishSetupDialog`.
 
+### Phase 3 implementation notes
+- **`game/SkirmishPlaystyle.java`**: `balanced`, `rush`, `turtle`, `economic` playstyles stored in `TeamRule.aiPlaystyle` and selectable per AI slot in `SkirmishSetupDialog`.
+- **`ai/SkirmishAI.java`**: Staggered-interval dynamic RTS AI (`Teams.TeamData.skirmishAi`, ticked in `Logic.update()`). Builds drills + conveyor lines to core, solar/power nodes, ground/air factories with forward rally points, and playstyle-scaled turret/wall defenses using real core resources (no cheats for Easy/Medium/Hard). Strictly obeys Fog of War: dispatches scouts into unexplored quadrants, defends attacked core/zones, captures neutral zones by playstyle priority, and launches coordinated Attack-Move assaults.
+- **Unit Micro & Factory Queues:** Added `UnitCommand.attackMoveCommand`, `UnitStance.aggressive`, `UnitStance.guard`, and enabled `UnitStance.holdPosition` for combat units in `CommandAI`/`UnitType`. Added finite `productionQueue` (max 10, synced via `Point2` config, save revision 4) and Rally Point clear control in `UnitFactory`.
+
 ## 3. Target Class Map
 
 ### 3.1 Gamemode, Rules, Victory — `mindustry.game`, `mindustry.core`

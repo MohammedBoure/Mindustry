@@ -1068,6 +1068,9 @@ public class UnitType extends UnlockableContent implements Senseable{
         if(commands.size == 0){
 
             commands.add(UnitCommand.moveCommand);
+            if(canAttack){
+                commands.add(UnitCommand.attackMoveCommand);
+            }
 
             if(allowedInPayloads){
                 commands.add(UnitCommand.enterPayloadCommand);
@@ -1108,7 +1111,7 @@ public class UnitType extends UnlockableContent implements Senseable{
 
         if(stances.size == 0){
             if(canAttack){
-                stances.addAll(UnitStance.stop, UnitStance.holdFire, UnitStance.pursueTarget, UnitStance.patrol);
+                stances.addAll(UnitStance.stop, UnitStance.holdFire, UnitStance.pursueTarget, UnitStance.patrol, UnitStance.aggressive, UnitStance.guard, UnitStance.holdPosition);
                 if(!flying){
                     stances.add(UnitStance.ram);
                 }

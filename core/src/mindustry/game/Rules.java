@@ -385,6 +385,8 @@ public class Rules{
         public boolean skirmishAi;
         /** Skirmish AI difficulty; only {@link SkirmishDifficulty#brutal} may receive resource/production bonuses. */
         public SkirmishDifficulty aiDifficulty = SkirmishDifficulty.medium;
+        /** Skirmish AI strategic playstyle (Balanced, Rush, Turtle, Economic). */
+        public SkirmishPlaystyle aiPlaystyle = SkirmishPlaystyle.balanced;
 
         /** Enables "RTS" unit AI. */
         public boolean rtsAi;

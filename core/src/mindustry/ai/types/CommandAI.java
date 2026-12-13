@@ -23,6 +23,7 @@ public class CommandAI extends AIController{
 
     public Seq<Position> commandQueue = new Seq<>(5);
     public @Nullable Vec2 targetPos;
+    public @Nullable Vec2 guardPos;
     public @Nullable Building targetBuild;
     public @Nullable Teamc attackTarget;
     /** Group of units that were all commanded to reach the same point. */
@@ -91,6 +92,10 @@ public class CommandAI extends AIController{
     }
 
     public void stanceChanged(){
+        if(hasStance(UnitStance.guard) && unit != null){
+            if(guardPos == null) guardPos = new Vec2();
+            guardPos.set(unit.x, unit.y);
+        }
         if(commandController != null && !(commandController instanceof CommandAI)){
             commandController.stanceChanged();
         }
@@ -118,6 +123,55 @@ public class CommandAI extends AIController{
 
         if(command == UnitCommand.mineCommand && !hasStance(UnitStance.mineAuto) && !ItemUnitStance.all().contains(this::hasStance)){
             setStance(UnitStance.mineAuto);
+        }
+
+        //Hold Position: stay planted (no chasing) while still firing at enemies in range
+        if(hasStance(UnitStance.holdPosition) && targetPos == null){
+            attackTarget = null;
+        }
+
+        //Attack-Move: engage spotted enemies along the path, then resume advancing to targetPos
+        if(command == UnitCommand.attackMoveCommand && targetPos != null && attackTarget == null && !hasStance(UnitStance.holdFire)){
+            float scanRange = Math.max(unit.range() * 1.4f, 160f);
+            Teamc spotted = Units.closestTarget(unit.team, unit.x, unit.y, scanRange,
+                u -> u.checkTarget(unit.type.targetAir, unit.type.targetGround),
+                b -> unit.type.targetGround);
+            if(spotted != null){
+                commandQueue.insert(0, targetPos.cpy());
+                commandTarget(spotted, false);
+            }
+        }
+
+        //Aggressive stance: actively acquire & pursue enemies at extended range when idle
+        if(hasStance(UnitStance.aggressive) && attackTarget == null && targetPos == null){
+            float aggroRange = Math.max(unit.range() * 2.2f, 240f);
+            Teamc spotted = Units.closestTarget(unit.team, unit.x, unit.y, aggroRange,
+                u -> u.checkTarget(unit.type.targetAir, unit.type.targetGround),
+                b -> unit.type.targetGround);
+            if(spotted != null){
+                commandTarget(spotted, false);
+            }
+        }
+
+        //Guard stance: defend around guardPos and return if leashed too far
+        if(hasStance(UnitStance.guard)){
+            if(guardPos == null){
+                guardPos = new Vec2(unit.x, unit.y);
+            }
+            float guardRange = Math.max(unit.range() * 1.5f, 180f);
+            if(attackTarget != null && !unit.within(guardPos, guardRange * 1.4f)){
+                attackTarget = null;
+                commandPosition(guardPos.cpy(), true);
+            }else if(attackTarget == null && targetPos == null){
+                Teamc threat = Units.closestTarget(unit.team, guardPos.x, guardPos.y, guardRange,
+                    u -> u.checkTarget(unit.type.targetAir, unit.type.targetGround),
+                    b -> unit.type.targetGround);
+                if(threat != null){
+                    commandTarget(threat, false);
+                }else if(!unit.within(guardPos, tilesize * 3f)){
+                    commandPosition(guardPos.cpy(), true);
+                }
+            }
         }
 
         //pursue the target if relevant
@@ -190,7 +244,7 @@ public class CommandAI extends AIController{
 
     @Override
     public Teamc findMainTarget(float x, float y, float range, boolean air, boolean ground){
-        if(!unit.type.autoFindTarget && !hasStance(UnitStance.patrol) && !(targetPos == null || nearAttackTarget(unit.x, unit.y, unit.range()))){
+        if(!unit.type.autoFindTarget && !hasStance(UnitStance.patrol) && !hasStance(UnitStance.aggressive) && !hasStance(UnitStance.guard) && command != UnitCommand.attackMoveCommand && !(targetPos == null || nearAttackTarget(unit.x, unit.y, unit.range()))){
             return null;
         }
         return super.findMainTarget(x, y, range, air, ground);
@@ -578,6 +632,10 @@ public class CommandAI extends AIController{
     }
 
     public void commandPosition(Vec2 pos, boolean stopWhenInRange){
+        if(hasStance(UnitStance.guard)){
+            if(guardPos == null) guardPos = new Vec2();
+            guardPos.set(pos);
+        }
         if(pos == null) return;
 
         //this is an allocation, but it's relatively rarely called anyway, and outside mutations must be prevented

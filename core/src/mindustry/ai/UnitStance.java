@@ -12,7 +12,7 @@ import mindustry.input.*;
 import mindustry.type.*;
 
 public class UnitStance extends MappableContent{
-    public static UnitStance stop, holdFire, pursueTarget, patrol, ram, boost, holdPosition, mineAuto;
+    public static UnitStance stop, holdFire, pursueTarget, patrol, ram, boost, holdPosition, aggressive, guard, mineAuto;
 
     /** Name of UI icon (from Icon class). */
     public String icon;
@@ -92,6 +92,12 @@ public class UnitStance extends MappableContent{
             incompatibleCommands.addAll(UnitCommand.rebuildCommand, UnitCommand.repairCommand, UnitCommand.assistCommand, UnitCommand.enterPayloadCommand);
         }};
         holdPosition = new UnitStance("holdposition", "effect", Binding.unitStanceHoldPosition);
+        aggressive = new UnitStance("aggressive", "modeAttack", Binding.unitStanceAggressive){{
+            incompatibleStances.addAll(holdPosition, holdFire);
+        }};
+        guard = new UnitStance("guard", "defense", Binding.unitStanceGuard){{
+            incompatibleStances.addAll(holdPosition, aggressive, holdFire);
+        }};
         mineAuto = new UnitStance("mineauto", "settings", null, false);
 
         for(Item item : Vars.content.items()){

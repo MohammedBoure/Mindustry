@@ -16,6 +16,7 @@ public class SkirmishSetup{
         /** If true, the slot is played by humans (local player / joining clients); otherwise by the skirmish AI. */
         public boolean human;
         public SkirmishDifficulty difficulty = SkirmishDifficulty.medium;
+        public SkirmishPlaystyle playstyle = SkirmishPlaystyle.balanced;
         /** Alliance id; 0 = plays alone. */
         public int alliance;
 
@@ -38,6 +39,10 @@ public class SkirmishSetup{
 
         public void cycleAlliance(){
             alliance = (alliance + 1) % (maxAlliances + 1);
+        }
+
+        public void cyclePlaystyle(){
+            playstyle = SkirmishPlaystyle.all[(playstyle.ordinal() + 1) % SkirmishPlaystyle.all.length];
         }
     }
 
@@ -79,6 +84,7 @@ public class SkirmishSetup{
             tr.alliance = slot.alliance;
             tr.skirmishAi = !slot.human;
             tr.aiDifficulty = slot.difficulty;
+            tr.aiPlaystyle = slot.playstyle;
 
             if(slot.human){
                 tr.rtsAi = false;
@@ -86,24 +92,24 @@ public class SkirmishSetup{
                 continue;
             }
 
-            //skirmish AI is a player-style team: it obeys fog and the same rules, difficulty only changes behavior parameters.
+            //skirmish AI is a player-style team: it obeys fog and the same rules, difficulty & playstyle shape behavior.
             tr.rtsAi = true;
-            tr.buildAi = true;
+            tr.buildAi = false;
             switch(slot.difficulty){
                 case easy -> {
                     tr.buildAiTier = 0.3f;
-                    tr.rtsMinSquad = 8;
+                    tr.rtsMinSquad = Math.max(6, slot.playstyle.assaultSquadSize + 2);
                     tr.rtsMinWeight = 1.8f;
                 }
                 case medium -> {
                     tr.buildAiTier = 0.6f;
-                    tr.rtsMinSquad = 5;
+                    tr.rtsMinSquad = slot.playstyle.assaultSquadSize;
                     tr.rtsMinWeight = 1.4f;
                 }
                 case hard, brutal -> {
                     tr.buildAiTier = 1f;
-                    tr.rtsMinSquad = 4;
-                    tr.rtsMinWeight = 1.2f;
+                    tr.rtsMinSquad = Math.max(3, slot.playstyle.assaultSquadSize - 1);
+                    tr.rtsMinWeight = slot.playstyle == SkirmishPlaystyle.rush ? 0.9f : 1.2f;
                 }
             }
 

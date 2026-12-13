@@ -79,7 +79,37 @@ public class UnitFactory extends UnitBlock{
         });
 
         config(UnitCommand.class, (UnitFactoryBuild build, UnitCommand command) -> build.command = command);
-        configClear((UnitFactoryBuild build) -> build.command = null);
+        //RTS production queue & rally point actions: x = plan/queue index, y = action (1=enqueue, -1=removeAt, 0=clearQueue, -2=clearRally)
+        config(Point2.class, (UnitFactoryBuild build, Point2 act) -> {
+            if(!configurable) return;
+            if(act.y == 1){
+                if(act.x >= 0 && act.x < plans.size && build.productionQueue.size < UnitFactoryBuild.maxQueueSize){
+                    build.productionQueue.add(act.x);
+                    if(build.currentPlan == -1){
+                        build.currentPlan = act.x;
+                        build.progress = 0f;
+                    }
+                }
+            }else if(act.y == -1){
+                if(act.x >= 0 && act.x < build.productionQueue.size){
+                    build.productionQueue.removeIndex(act.x);
+                    if(act.x == 0){
+                        build.currentPlan = build.productionQueue.isEmpty() ? -1 : build.productionQueue.first();
+                        build.progress = 0f;
+                    }
+                }
+            }else if(act.y == 0){
+                build.productionQueue.clear();
+                build.currentPlan = -1;
+                build.progress = 0f;
+            }else if(act.y == -2){
+                build.commandPos = null;
+            }
+        });
+        configClear((UnitFactoryBuild build) -> {
+            build.command = null;
+            build.productionQueue.clear();
+        });
 
         consume(new ConsumeItemDynamic((UnitFactoryBuild e) -> e.currentPlan != -1 ? plans.get(Math.min(e.currentPlan, plans.size - 1)).requirements : ItemStack.empty));
     }
@@ -226,6 +256,9 @@ public class UnitFactory extends UnitBlock{
         public @Nullable Vec2 commandPos;
         public @Nullable UnitCommand command;
         public int currentPlan = -1;
+        /** Optional RTS finite production queue (plan indices). When non-empty, factory produces each entry in order then stops. */
+        public static final int maxQueueSize = 10;
+        public IntSeq productionQueue = new IntSeq();
 
         public float fraction(){
             return currentPlan == -1 ? 0 : progress / plans.get(currentPlan).time;
@@ -343,6 +376,54 @@ public class UnitFactory extends UnitBlock{
 
                 table.add(commands).fillX().left();
 
+                //RTS Production Queue & Rally Point bar
+                table.row();
+                Table queueTable = new Table(Styles.black6);
+                queueTable.margin(4f);
+                Runnable[] rebuildQueue = {null};
+                rebuildQueue[0] = () -> {
+                    queueTable.clear();
+                    queueTable.left();
+                    //quick +enqueue buttons for each unlocked unit plan
+                    for(int pi = 0; pi < plans.size; pi++){
+                        UnitPlan p = plans.get(pi);
+                        if(!p.unit.unlockedNow() || p.unit.isBanned()) continue;
+                        int idx = pi;
+                        queueTable.button(new TextureRegionDrawable(p.unit.uiIcon), Styles.clearNonei, 28f, () -> {
+                            configure(new Point2(idx, 1));
+                            rebuildQueue[0].run();
+                        }).size(34f).tooltip(Core.bundle.format("factory.queue.add", p.unit.localizedName));
+                    }
+                    if(commandPos != null){
+                        queueTable.button(Icon.cancel, Styles.clearNonei, 24f, () -> {
+                            configure(new Point2(0, -2));
+                            rebuildQueue[0].run();
+                        }).size(34f).tooltip("@factory.rally.clear");
+                    }
+                    if(!productionQueue.isEmpty()){
+                        queueTable.row();
+                        queueTable.table(q -> {
+                            q.left();
+                            q.add(Core.bundle.format("factory.queue.count", productionQueue.size)).color(Pal.accent).padRight(4f);
+                            for(int qi = 0; qi < productionQueue.size; qi++){
+                                int qIdx = qi;
+                                int planIdx = productionQueue.get(qi);
+                                if(planIdx < 0 || planIdx >= plans.size) continue;
+                                q.button(new TextureRegionDrawable(plans.get(planIdx).unit.uiIcon), Styles.clearNonei, 22f, () -> {
+                                    configure(new Point2(qIdx, -1));
+                                    rebuildQueue[0].run();
+                                }).size(28f).tooltip("@factory.queue.remove");
+                            }
+                            q.button(Icon.trash, Styles.clearNonei, 20f, () -> {
+                                configure(new Point2(0, 0));
+                                rebuildQueue[0].run();
+                            }).size(28f).tooltip("@factory.queue.clear");
+                        }).colspan(Math.max(1, plans.size + 1)).left();
+                    }
+                };
+                rebuildQueue[0].run();
+                table.add(queueTable).fillX().left();
+
             }else{
                 table.table(Styles.black3, t -> t.add("@none").color(Color.lightGray));
             }
@@ -402,6 +483,17 @@ public class UnitFactory extends UnitBlock{
                 currentPlan = 0;
             }
 
+            //drive currentPlan from RTS production queue when queued items exist
+            if(!productionQueue.isEmpty()){
+                int head = productionQueue.first();
+                if(head < 0 || head >= plans.size){
+                    productionQueue.removeIndex(0);
+                }else if(currentPlan != head){
+                    currentPlan = head;
+                    progress = 0f;
+                }
+            }
+
             if(currentPlan < 0 || currentPlan >= plans.size){
                 currentPlan = -1;
             }
@@ -442,6 +534,13 @@ public class UnitFactory extends UnitBlock{
                     payVector.setZero();
                     consume();
                     Events.fire(new UnitCreateEvent(payload.unit, this));
+
+                    //advance RTS production queue if active
+                    if(!productionQueue.isEmpty()){
+                        productionQueue.removeIndex(0);
+                        currentPlan = productionQueue.isEmpty() ? -1 : productionQueue.first();
+                        progress = 0f;
+                    }
                 }
 
                 progress = Mathf.clamp(progress, 0, plan.time);
@@ -479,7 +578,7 @@ public class UnitFactory extends UnitBlock{
 
         @Override
         public byte version(){
-            return 3;
+            return 4;
         }
 
         @Override
@@ -489,6 +588,10 @@ public class UnitFactory extends UnitBlock{
             write.s(currentPlan);
             TypeIO.writeVecNullable(write, commandPos);
             TypeIO.writeCommand(write, command);
+            write.b(productionQueue.size);
+            for(int i = 0; i < productionQueue.size; i++){
+                write.s(productionQueue.get(i));
+            }
         }
 
         @Override
@@ -502,6 +605,14 @@ public class UnitFactory extends UnitBlock{
 
             if(revision >= 3){
                 command = TypeIO.readCommand(read);
+            }
+
+            productionQueue.clear();
+            if(revision >= 4){
+                int qsize = read.ub();
+                for(int i = 0; i < qsize; i++){
+                    productionQueue.add(read.s());
+                }
             }
         }
     }

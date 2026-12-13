@@ -14,7 +14,7 @@ import mindustry.input.*;
 
 /** Defines a pattern of behavior that an RTS-controlled unit should follow. Shows up in the command UI. */
 public class UnitCommand extends MappableContent{
-    public static UnitCommand moveCommand, repairCommand, rebuildCommand, assistCommand, mineCommand, enterPayloadCommand, loadUnitsCommand, loadBlocksCommand, unloadPayloadCommand, loopPayloadCommand;
+    public static UnitCommand moveCommand, attackMoveCommand, repairCommand, rebuildCommand, assistCommand, mineCommand, enterPayloadCommand, loadUnitsCommand, loadBlocksCommand, unloadPayloadCommand, loopPayloadCommand;
 
     /** Name of UI icon (from Icon class). */
     public final String icon;
@@ -74,6 +74,11 @@ public class UnitCommand extends MappableContent{
     public static void loadAll(){
 
         moveCommand = new UnitCommand("move", "right", Binding.unitCommandMove, null){{
+            drawTarget = true;
+            resetTarget = false;
+        }};
+        attackMoveCommand = new UnitCommand("attackMove", "modeAttack", Binding.unitCommandAttackMove, null){{
+            switchToMove = false;
             drawTarget = true;
             resetTarget = false;
         }};

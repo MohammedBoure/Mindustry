@@ -51,19 +51,25 @@ public class SkirmishSetupDialog extends BaseDialog{
             t.defaults().pad(4f).left();
             t.add("@skirmish.team").color(arc.graphics.Color.lightGray);
             t.add("@skirmish.controller").color(arc.graphics.Color.lightGray);
+            t.add("@skirmish.playstyle").color(arc.graphics.Color.lightGray);
             t.add("@skirmish.alliance").color(arc.graphics.Color.lightGray);
             t.row();
 
             for(Slot slot : slots){
-                t.add(slot.team.coloredName()).width(120f);
+                t.add(slot.team.coloredName()).width(110f);
 
                 t.button("", Styles.flatt, slot::cycleController).update(b -> b.setText(
                     slot.human ? Core.bundle.get("skirmish.human") : slot.difficulty.localized()
-                )).size(160f, 40f);
+                )).size(145f, 40f);
+
+                t.button("", Styles.flatt, slot::cyclePlaystyle).update(b -> {
+                    b.setDisabled(slot.human);
+                    b.setText(slot.human ? "-" : slot.playstyle.localized());
+                }).size(130f, 40f);
 
                 t.button("", Styles.flatt, slot::cycleAlliance).update(b -> b.setText(
                     slot.alliance == 0 ? Core.bundle.get("skirmish.alliance.none") : Core.bundle.format("skirmish.alliance.n", slot.alliance)
-                )).size(160f, 40f);
+                )).size(135f, 40f);
 
                 t.row();
             }

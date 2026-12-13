@@ -53,8 +53,11 @@ public class Binding{
     unitStanceRam = KeyBind.add("unit_stance_ram", KeyCode.unset),
     unitStanceBoost = KeyBind.add("unit_stance_boost", KeyCode.unset),
     unitStanceHoldPosition = KeyBind.add("unit_stance_hold_position", KeyCode.unset),
+    unitStanceAggressive = KeyBind.add("unit_stance_aggressive", KeyCode.unset),
+    unitStanceGuard = KeyBind.add("unit_stance_guard", KeyCode.unset),
 
     unitCommandMove = KeyBind.add("unit_command_move", KeyCode.unset),
+    unitCommandAttackMove = KeyBind.add("unit_command_attack_move", KeyCode.unset),
     unitCommandRepair = KeyBind.add("unit_command_repair", KeyCode.unset),
     unitCommandRebuild = KeyBind.add("unit_command_rebuild", KeyCode.unset),
     unitCommandAssist = KeyBind.add("unit_command_assist", KeyCode.unset),
